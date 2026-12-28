@@ -1,0 +1,83 @@
+name: Build Android APK (Godot 4.3 - Phase 2)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "4.3-stable"
+  APK_NAME: "lanyu_pet_phase2_debug.apk"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        id: java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Android SDK packages (API 34 / Build-tools 34.0.0)
+        id: sdkpkg
+        run: |
+          set -e
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          sudo env "PATH=$PATH" "JAVA_HOME=$JAVA_HOME" "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot 4.3 and export templates
+        id: godotdl
+        run: |
+          set -e
+          mkdir -p ~/godot
+          curl -L -o ~/godot/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -o ~/godot/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> $GITHUB_ENV
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_RELEASE}
+          curl -L -o ~/godot/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -o ~/godot/templates.tpz -d ~/godot/templates
+          cp -r ~/godot/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_RELEASE}/
+
+      - name: Generate debug keystore
+        id: keystore
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore debug.keystore -storepass android -validity 9999 -dname "CN=Android Debug,O=Android,C=US"
+          ls -la debug.keystore
+
+      - name: Export Android APK via Godot headless
+        id: export
+        run: |
+          mkdir -p build
+          "$GODOT_BIN" --headless --path . --import || true
+          "$GODOT_BIN" --headless --path . --export-debug "Android" "build/${{ env.APK_NAME }}"
+          ls -lh build
+
+      - name: Upload APK Artifact
+        id: artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanyu-pet-phase2-apk
+          path: build/${{ env.APK_NAME }}
+          retention-days: 30
+
+      - name: Publish APK to public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="phase2"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Lanyu Pet Phase 2 APK" --notes "Phase 2 Android debug APK (arm64-v8a)." --target "$GITHUB_SHA"
+          gh release upload "$TAG" "build/${{ env.APK_NAME }}" --clobber
