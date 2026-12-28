@@ -1,0 +1,46 @@
+name: Bootstrap v4.1 clean source
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/bootstrap-v41.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Replace root tree with clean v4.1 source and trigger build
+        env:
+          SRC_ZIP_URL: "https://aka.doubaocdn.com/s/GDe9jcKKmN"
+          SRC_SHA256: "b98782a082e021abdd06adac81228c44a9f30c92caa5151fea0dfc4c2aa7b035"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          curl -fL --retry 3 -A "Mozilla/5.0" -o /tmp/v41src.zip "$SRC_ZIP_URL"
+          echo "$SRC_SHA256  /tmp/v41src.zip" | sha256sum -c -
+          mkdir -p /tmp/v41src
+          unzip -q /tmp/v41src.zip -d /tmp/v41src
+          ls -la /tmp/v41src /tmp/v41src/.github/workflows
+          mkdir -p /tmp/keep_boot
+          cp .github/workflows/bootstrap-v41.yml /tmp/keep_boot/
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -r /tmp/v41src/. .
+          mkdir -p .github/workflows
+          cp /tmp/keep_boot/bootstrap-v41.yml .github/workflows/bootstrap-v41.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Clean upgrade to Lanyu Pet v4.1 (full root tree overwrite)"
+          git push origin HEAD:main
+          sleep 8
+          for i in 1 2 3 4 5; do
+            gh workflow run build-android-apk.yml --ref main && break || sleep 5
+          done
