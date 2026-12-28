@@ -1,4 +1,4 @@
-name: Build Android APK (Godot 4.3 - v8.1 Full Character & Pet Expressions)
+name: Build Android APK (Godot 4.3 - v9.1 Luxury UI Polish & Wooden Pier)
 
 on:
   push:
@@ -11,9 +11,9 @@ permissions:
 env:
   GODOT_VERSION: "4.3"
   GODOT_STATUS: "stable"
-  APK_NAME: "lanyu_pet_25d_v8_1_debug.apk"
-  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/J0N2chSllt"
-  SRC_SHA256: "022bd5413aa7b4f39d942749c330b4c529ed165271ce3618f889f7f812c470bb"
+  APK_NAME: "lanyu_pet_25d_v9_1_debug.apk"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/AVkJcJVdPC"
+  SRC_SHA256: "be8a4026bf48432c481911e161bd1ffc89961e35d397caff8a5735a1f5e911d4"
 
 jobs:
   build-android:
@@ -24,16 +24,16 @@ jobs:
         uses: actions/checkout@v4
 
       - id: srcdl
-        name: Load clean v8.1 2.5D source and assets into build workspace
+        name: Load clean v9.1 2.5D source and assets into build workspace
         run: |
           set -e
-          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v81.zip "$SRC_ZIP_URL"
-          echo "$SRC_SHA256  /tmp/src_v81.zip" | sha256sum -c -
-          mkdir -p /tmp/src_v81
-          unzip -q /tmp/src_v81.zip -d /tmp/src_v81
-          rm -rf /tmp/src_v81/.github
+          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v91.zip "$SRC_ZIP_URL"
+          echo "$SRC_SHA256  /tmp/src_v91.zip" | sha256sum -c -
+          mkdir -p /tmp/src_v91
+          unzip -q /tmp/src_v91.zip -d /tmp/src_v91
+          rm -rf /tmp/src_v91/.github
           find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'build' -exec rm -rf {} +
-          cp -r /tmp/src_v81/. .
+          cp -r /tmp/src_v91/. .
           ls -la assets
 
       - name: Setup Java 17
@@ -94,7 +94,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lanyu-pet-25d-v8_1-apk
+          name: lanyu-pet-25d-v9_1-apk
           path: build/${{ env.APK_NAME }}
           retention-days: 30
 
@@ -102,6 +102,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v8.1"
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "澜屿居 v8.1 Full Character & Pet Expressions APK" --notes "lanyu_pet_25d_v8_1_debug.apk (arm64-v8a)" --target "$GITHUB_SHA"
+          TAG="v9.1"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "澜屿居 v9.1 Luxury UI Polish & Wooden Pier APK" --notes "lanyu_pet_25d_v9_1_debug.apk (arm64-v8a)" --target "$GITHUB_SHA"
           gh release upload "$TAG" "build/${APK_NAME}" --clobber
