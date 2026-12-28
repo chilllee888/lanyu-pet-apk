@@ -1,4 +1,4 @@
-name: Build Android APK (Godot 4.3 - v4.1 Full Content+Battle+Visitors)
+name: Build Android APK (Godot 4.3 - v6.0 Full 3D Island)
 
 on:
   push:
@@ -11,9 +11,9 @@ permissions:
 env:
   GODOT_VERSION: "4.3"
   GODOT_STATUS: "stable"
-  APK_NAME: "lanyu_pet_v4_1_debug.apk"
-  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/U7XV41iQU5"
-  SRC_SHA256: "23f4516a35812e68a7eed509cfdf5d4e786bf29b4652bd672aebe3063b0cf252"
+  APK_NAME: "lanyu_pet_3d_v6_0_debug.apk"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/mVvSrVVdsi"
+  SRC_SHA256: "bd9e8a9305ec4329d039643aed7643592d49728006356a934bed7b4057dd1d9b"
 
 jobs:
   build-android:
@@ -24,18 +24,18 @@ jobs:
         uses: actions/checkout@v4
 
       - id: srcdl
-        name: Load clean v4.1 source and assets into build workspace
+        name: Load clean v6.0 Full 3D source and models into build workspace
         run: |
           set -e
-          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v41.zip "$SRC_ZIP_URL"
-          echo "$SRC_SHA256  /tmp/src_v41.zip" | sha256sum -c -
-          mkdir -p /tmp/src_v41
-          unzip -q /tmp/src_v41.zip -d /tmp/src_v41
-          rm -rf /tmp/src_v41/.github
+          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v60.zip "$SRC_ZIP_URL"
+          echo "$SRC_SHA256  /tmp/src_v60.zip" | sha256sum -c -
+          mkdir -p /tmp/src_v60
+          unzip -q /tmp/src_v60.zip -d /tmp/src_v60
+          rm -rf /tmp/src_v60/.github
           find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'build' -exec rm -rf {} +
-          cp -r /tmp/src_v41/. .
+          cp -r /tmp/src_v60/. .
           ls -la assets
-          ls -la scripts/ui
+          ls -la models
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -95,7 +95,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lanyu-pet-v4_1-apk
+          name: lanyu-pet-3d-v6_0-apk
           path: build/${{ env.APK_NAME }}
           retention-days: 30
 
@@ -103,6 +103,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v4.1"
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "澜屿居 v4.1 Android APK" --notes "lanyu_pet_v4_1_debug.apk (arm64-v8a)" --target "$GITHUB_SHA"
+          TAG="v6.0"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "澜屿居 v6.0 Full 3D Island APK" --notes "lanyu_pet_3d_v6_0_debug.apk (arm64-v8a)" --target "$GITHUB_SHA"
           gh release upload "$TAG" "build/${APK_NAME}" --clobber
