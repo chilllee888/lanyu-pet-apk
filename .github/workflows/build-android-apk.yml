@@ -1,0 +1,108 @@
+name: Build Android APK (Godot 4.3 - v4.1 Full Content+Battle+Visitors)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_STATUS: "stable"
+  APK_NAME: "lanyu_pet_v4_1_debug.apk"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/U7XV41iQU5"
+  SRC_SHA256: "23f4516a35812e68a7eed509cfdf5d4e786bf29b4652bd672aebe3063b0cf252"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - id: srcdl
+        name: Load clean v4.1 source and assets into build workspace
+        run: |
+          set -e
+          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v41.zip "$SRC_ZIP_URL"
+          echo "$SRC_SHA256  /tmp/src_v41.zip" | sha256sum -c -
+          mkdir -p /tmp/src_v41
+          unzip -q /tmp/src_v41.zip -d /tmp/src_v41
+          rm -rf /tmp/src_v41/.github
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'build' -exec rm -rf {} +
+          cp -r /tmp/src_v41/. .
+          ls -la assets
+          ls -la scripts/ui
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - id: sdkpkg
+        name: Install Android build-tools & platform 34
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ls -la "$SDKMANAGER"
+          yes | sudo env "PATH=$PATH" "JAVA_HOME=$JAVA_HOME" "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          sudo env "PATH=$PATH" "JAVA_HOME=$JAVA_HOME" "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - id: godotdl
+        name: Download Godot 4.3 Linux binary & export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip
+          mv Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64 /usr/local/bin/godot || sudo mv Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz
+          unzip -q Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/
+
+      - id: keystore
+        name: Generate debug keystore & configure Godot editor settings
+        run: |
+          mkdir -p ~/.android ~/.config/godot
+          keytool -genkey -v -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=CN"
+
+          cat << EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - id: export
+        name: Export Android Debug APK
+        run: |
+          mkdir -p build
+          godot --headless --import --quit || true
+          godot --headless --export-debug "Android" "build/${APK_NAME}"
+          ls -lh "build/${APK_NAME}"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanyu-pet-v4_1-apk
+          path: build/${{ env.APK_NAME }}
+          retention-days: 30
+
+      - name: Publish APK to public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v4.1"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "澜屿居 v4.1 Android APK" --notes "lanyu_pet_v4_1_debug.apk (arm64-v8a)" --target "$GITHUB_SHA"
+          gh release upload "$TAG" "build/${APK_NAME}" --clobber
