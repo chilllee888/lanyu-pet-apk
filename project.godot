@@ -1,0 +1,38 @@
+; Engine configuration file.
+; Godot 4.3 Android 3D Project - 澜屿居 (Phase 2)
+
+config_version=5
+
+[application]
+
+config/name="澜屿居"
+config/description="现代生活3D小岛 × 霜汐狐/星澜幼鲸/暖灯小浣熊 × 植物养护 × 教做饭 × 钓鱼水族馆 × EarMaster视唱练耳与自适应英语"
+run/main_scene="res://scenes/main_home_3d.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameState="*res://scripts/autoload/game_state.gd"
+AdaptiveEngine="*res://scripts/autoload/adaptive_engine.gd"
+AudioSynth="*res://scripts/autoload/audio_synth.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
