@@ -75,6 +75,7 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz
           unzip -q Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz -d /tmp/templates
           mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/
+          ls -lh ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/android*
 
       - id: keystore
         name: Generate debug keystore & configure Godot editor settings
@@ -99,9 +100,19 @@ jobs:
         name: Export Android Debug APK
         run: |
           mkdir -p build
-          godot --headless --import --quit || true
-          godot --headless --import --quit || true
-          godot --headless --export-debug "Android" "build/${APK_NAME}"
+          godot --headless --import --quit > /tmp/import1.log 2>&1 || true
+          godot --headless --import --quit > /tmp/import2.log 2>&1 || true
+          if ! godot --headless --export-debug "Android" "build/${APK_NAME}" > /tmp/export.log 2>&1; then
+            echo "=== IMPORT2 ERRORS ==="
+            grep -E "ERROR|Error|error" /tmp/import2.log | tail -n 20 || true
+            echo "=== EXPORT LOG TAIL ==="
+            tail -n 50 /tmp/export.log || true
+            ( grep -E "ERROR|Error|error|SCRIPT|Parse|failed|Failed|Cannot|missing|Missing|Invalid|invalid" /tmp/import2.log /tmp/export.log || tail -n 30 /tmp/export.log ) | tail -n 35 | while IFS= read -r line; do
+              clean=$(echo "$line" | tr '\r\n%' '   ' | cut -c1-300)
+              echo "::error::DIAG: $clean"
+            done
+            exit 1
+          fi
           ls -lh "build/${APK_NAME}"
 
       - name: Upload APK Artifact
