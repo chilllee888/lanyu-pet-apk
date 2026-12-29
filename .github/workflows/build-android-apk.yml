@@ -12,10 +12,10 @@ env:
   GODOT_VERSION: "4.3"
   GODOT_STATUS: "stable"
   APK_NAME: "lanyu_pet_25d_v10_1_debug.apk"
-  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/rGOYbmvfJ9"
-  SRC_ZIP_URL2: "https://aka.doubaocdn.com/s/NWz6agOJfN"
-  SRC_ZIP_URL3: "https://aka.doubaocdn.com/s/tVDSCkqc0c"
-  SRC_SHA256: "ca6ece992b20710e8059c78c0bb72e30eac39428fd75c489dd05475553b66648"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/KUEukQiOIo"
+  SRC_ZIP_URL2: "https://aka.doubaocdn.com/s/iT1YKzJAbc"
+  SRC_ZIP_URL3: "https://aka.doubaocdn.com/s/SqOcIAnSoU"
+  SRC_SHA256: "feda77858dfe2d2c24b91222f1001dfaf41f880e1cd639a63c3f3716d1a926ac"
 
 jobs:
   build-android:
@@ -46,6 +46,7 @@ jobs:
           rm -rf /tmp/src_v101/.github
           find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'build' -exec rm -rf {} +
           cp -r /tmp/src_v101/. .
+          grep -q 'name="Android"' export_presets.cfg
           ls -la assets/audio
 
       - name: Setup Java 17
@@ -75,7 +76,6 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz
           unzip -q Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz -d /tmp/templates
           mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/
-          ls -lh ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/android*
 
       - id: keystore
         name: Generate debug keystore & configure Godot editor settings
@@ -100,19 +100,17 @@ jobs:
         name: Export Android Debug APK
         run: |
           mkdir -p build
-          godot --headless --import --quit > /tmp/import1.log 2>&1 || true
-          godot --headless --import --quit > /tmp/import2.log 2>&1 || true
+          godot --headless --import --quit || true
+          godot --headless --import --quit || true
           if ! godot --headless --export-debug "Android" "build/${APK_NAME}" > /tmp/export.log 2>&1; then
-            echo "=== IMPORT2 ERRORS ==="
-            grep -E "ERROR|Error|error" /tmp/import2.log | tail -n 20 || true
-            echo "=== EXPORT LOG TAIL ==="
-            tail -n 50 /tmp/export.log || true
-            ( grep -E "ERROR|Error|error|SCRIPT|Parse|failed|Failed|Cannot|missing|Missing|Invalid|invalid" /tmp/import2.log /tmp/export.log || tail -n 30 /tmp/export.log ) | tail -n 35 | while IFS= read -r line; do
+            cat /tmp/export.log || true
+            ( tail -n 35 /tmp/export.log ) | while IFS= read -r line; do
               clean=$(echo "$line" | tr '\r\n%' '   ' | cut -c1-300)
-              echo "::error::DIAG: $clean"
+              echo "::error::EXPORT: $clean"
             done
             exit 1
           fi
+          cat /tmp/export.log | tail -n 10
           ls -lh "build/${APK_NAME}"
 
       - name: Upload APK Artifact
