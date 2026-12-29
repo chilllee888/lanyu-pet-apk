@@ -12,7 +12,9 @@ env:
   GODOT_VERSION: "4.3"
   GODOT_STATUS: "stable"
   APK_NAME: "lanyu_pet_25d_v10_1_debug.apk"
-  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/tVDSCkqc0c"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/rGOYbmvfJ9"
+  SRC_ZIP_URL2: "https://aka.doubaocdn.com/s/NWz6agOJfN"
+  SRC_ZIP_URL3: "https://aka.doubaocdn.com/s/tVDSCkqc0c"
   SRC_SHA256: "ca6ece992b20710e8059c78c0bb72e30eac39428fd75c489dd05475553b66648"
 
 jobs:
@@ -27,8 +29,18 @@ jobs:
         name: Load clean v10.1 2.5D source and assets into build workspace
         run: |
           set -e
-          curl -fL --retry 3 --retry-delay 2 --max-time 90 -A "Mozilla/5.0" -o /tmp/src_v101.zip "$SRC_ZIP_URL"
-          echo "$SRC_SHA256  /tmp/src_v101.zip" | sha256sum -c -
+          ok=0
+          for u in "$SRC_ZIP_URL" "$SRC_ZIP_URL2" "$SRC_ZIP_URL3"; do
+            echo "Trying source mirror: $u"
+            rm -f /tmp/src_v101.zip
+            if curl -4 -fL --http1.1 --connect-timeout 10 --speed-time 20 --speed-limit 10240 --max-time 120 --retry 1 -A "Mozilla/5.0" -o /tmp/src_v101.zip "$u"; then
+              if echo "$SRC_SHA256  /tmp/src_v101.zip" | sha256sum -c -; then
+                ok=1
+                break
+              fi
+            fi
+          done
+          if [ "$ok" != "1" ]; then echo "All source mirrors failed"; exit 1; fi
           mkdir -p /tmp/src_v101
           unzip -q /tmp/src_v101.zip -d /tmp/src_v101
           rm -rf /tmp/src_v101/.github
