@@ -12,10 +12,10 @@ env:
   GODOT_VERSION: "4.3"
   GODOT_STATUS: "stable"
   APK_NAME: "lanyu_pet_25d_v10_1_debug.apk"
-  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/KUEukQiOIo"
-  SRC_ZIP_URL2: "https://aka.doubaocdn.com/s/iT1YKzJAbc"
-  SRC_ZIP_URL3: "https://aka.doubaocdn.com/s/SqOcIAnSoU"
-  SRC_SHA256: "feda77858dfe2d2c24b91222f1001dfaf41f880e1cd639a63c3f3716d1a926ac"
+  SRC_ZIP_URL: "https://aka.doubaocdn.com/s/I7ou9fZJzb"
+  SRC_ZIP_URL2: "https://aka.doubaocdn.com/s/dUD1egr4md"
+  SRC_ZIP_URL3: "https://aka.doubaocdn.com/s/xUy4LLG5ot"
+  SRC_SHA256: "5a00c4c9b3d097cb8593c6e338edc6bca3bf997472e6afd796bf5e47afd70548"
 
 jobs:
   build-android:
